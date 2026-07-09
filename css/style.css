@@ -1,0 +1,719 @@
+/* ==========================================================================
+   LUMEN CALCULATOR — STYLESHEET
+   Author: Senior Frontend Engineer (CodeAlpha Internship Project)
+ 
+   Table of contents
+   ------------------
+   1. CSS Custom Properties (Design Tokens)
+   2. Reset & Base Styles
+   3. Ambient Background
+   4. Page Layout
+   5. Calculator Shell (Glassmorphism)
+   6. Display
+   7. Keypad Grid
+   8. Keys (buttons) + variants
+   9. Micro-interactions & Animations
+   10. Responsive Breakpoints
+   11. Accessibility helpers
+   ========================================================================== */
+ 
+ 
+/* --------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   Palette rationale:
+   - Base is a deep blue-charcoal (not pure black) so glass panels have
+     something coloured to refract.
+   - Violet is the primary accent (operators) — calm, technical, not the
+     generic acid-green/terracotta seen everywhere.
+   - Amber is reserved ONLY for the "=" key, so the single moment of
+     commitment in the UI gets the single warm colour in the palette.
+   -------------------------------------------------------------------------- */
+:root {
+  /* Core palette */
+  --color-bg-base:        #161C30;
+  --color-bg-base-alt:    #1D2440;
+  --color-surface:        rgba(255, 255, 255, 0.07);
+  --color-surface-strong: rgba(255, 255, 255, 0.12);
+  --color-border:         rgba(255, 255, 255, 0.14);
+  --color-border-strong:  rgba(255, 255, 255, 0.24);
+ 
+  --color-text-primary:   #F3F5FA;
+  --color-text-secondary: #8C93A8;
+  --color-text-muted:     #565D72;
+ 
+  /* Accents */
+  --color-accent-violet:      #7C6FF0;
+  --color-accent-violet-dim:  #5A4FC4;
+  --color-accent-amber:       #F5B546;
+  --color-accent-amber-dim:   #D89830;
+  --color-danger:             #F0616F;
+ 
+  /* Elevation / glow */
+  --shadow-panel: 0 30px 60px -20px rgba(0, 0, 0, 0.55),
+                   0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  --shadow-key:   0 1px 0 rgba(255, 255, 255, 0.08) inset,
+                   0 6px 14px -8px rgba(0, 0, 0, 0.5);
+  --glow-violet:  0 0 24px rgba(124, 111, 240, 0.45);
+  --glow-amber:   0 0 24px rgba(245, 181, 70, 0.5);
+ 
+  /* Typography */
+  --font-display: 'JetBrains Mono', 'Courier New', monospace;
+  --font-ui:      'Space Grotesk', 'Segoe UI', sans-serif;
+ 
+  /* Radii & spacing */
+  --radius-lg: 28px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+  --gap-keypad: 14px;
+ 
+  /* Motion */
+  --ease-out-quick: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-mid: 260ms;
+}
+ 
+/* --------------------------------------------------------------------------
+   2. RESET & BASE STYLES
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+ 
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+ 
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font-ui);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  overflow-x: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+ 
+button {
+  font-family: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+}
+ 
+/* --------------------------------------------------------------------------
+   3. AMBIENT BACKGROUND
+   Two soft, slowly-drifting radial blobs behind the glass panel. Pure CSS,
+   gives the glassmorphism something colourful to actually refract.
+   -------------------------------------------------------------------------- */
+.ambient-glow {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.55;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+ 
+.ambient-glow--one {
+  width: 480px;
+  height: 480px;
+  top: -160px;
+  left: -120px;
+  background: radial-gradient(circle at 30% 30%, var(--color-accent-violet), transparent 70%);
+  animation: drift-one 16s ease-in-out infinite alternate;
+}
+ 
+.ambient-glow--two {
+  width: 420px;
+  height: 420px;
+  bottom: -140px;
+  right: -100px;
+  background: radial-gradient(circle at 60% 60%, var(--color-accent-amber), transparent 70%);
+  opacity: 0.16;
+  animation: drift-two 18s ease-in-out infinite alternate;
+}
+ 
+@keyframes drift-one {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(40px, 30px) scale(1.08); }
+}
+ 
+@keyframes drift-two {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(-30px, -25px) scale(1.05); }
+}
+ 
+/* --------------------------------------------------------------------------
+   4. PAGE LAYOUT
+   -------------------------------------------------------------------------- */
+.page {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+ 
+.page__header {
+  text-align: center;
+}
+ 
+.page__eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 8px;
+}
+ 
+.page__title {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: linear-gradient(135deg, #FFFFFF 0%, var(--color-accent-violet) 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+ 
+.page__footer {
+  text-align: center;
+}
+ 
+.page__footer p {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+ 
+/* --------------------------------------------------------------------------
+   5. CALCULATOR SHELL (Glassmorphism)
+   -------------------------------------------------------------------------- */
+.calculator {
+  width: 100%;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, var(--color-surface-strong), var(--color-surface));
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: panel-rise 700ms var(--ease-out-quick) both;
+}
+ 
+@keyframes panel-rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+ 
+/* --------------------------------------------------------------------------
+   5b. TOOLBAR & ICON BUTTON (history toggle)
+   -------------------------------------------------------------------------- */
+.calculator__toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+ 
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  transition: color var(--duration-fast) ease,
+              background var(--duration-fast) ease,
+              border-color var(--duration-fast) ease,
+              transform var(--duration-fast) var(--ease-out-quick);
+}
+ 
+.icon-btn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-strong);
+  border-color: var(--color-border-strong);
+  transform: translateY(-1px);
+}
+ 
+.icon-btn:active {
+  transform: translateY(0) scale(0.94);
+}
+ 
+/* --------------------------------------------------------------------------
+   6. DISPLAY
+   -------------------------------------------------------------------------- */
+.calculator__display {
+  position: relative;
+  padding: 22px 18px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.03) inset,
+              0 10px 24px -12px rgba(0, 0, 0, 0.6) inset;
+  min-height: 108px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  overflow: hidden;
+}
+ 
+.calculator__expression {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  min-height: 20px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  direction: rtl;
+  text-align: right;
+  scrollbar-width: none;
+}
+.calculator__expression::-webkit-scrollbar { display: none; }
+ 
+.calculator__result {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(32px, 9vw, 44px);
+  line-height: 1.15;
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  outline: none;
+  transition: color var(--duration-fast) ease;
+}
+.calculator__result::-webkit-scrollbar { display: none; }
+ 
+.calculator__result.is-error {
+  color: var(--color-danger);
+  animation: shake 380ms ease;
+}
+ 
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+ 
+/* Subtle flash when a fresh result lands */
+.calculator__result.is-result {
+  animation: result-flash var(--duration-mid) var(--ease-out-quick);
+}
+ 
+@keyframes result-flash {
+  from { text-shadow: 0 0 18px rgba(245, 181, 70, 0.7); }
+  to   { text-shadow: 0 0 0 rgba(245, 181, 70, 0); }
+}
+ 
+/* --------------------------------------------------------------------------
+   7. KEYPAD GRID
+   -------------------------------------------------------------------------- */
+.calculator__keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap-keypad);
+}
+ 
+/* --------------------------------------------------------------------------
+   8. KEYS
+   -------------------------------------------------------------------------- */
+.key {
+  position: relative;
+  overflow: hidden;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  font-size: 20px;
+  font-weight: 500;
+  font-family: var(--font-ui);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  transition:
+    transform var(--duration-fast) var(--ease-out-quick),
+    box-shadow var(--duration-fast) var(--ease-out-quick),
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+ 
+/* Ripple element injected by JS on click/tap */
+.key__ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(0);
+  opacity: 0.6;
+  pointer-events: none;
+  animation: ripple-out 550ms ease-out forwards;
+}
+ 
+@keyframes ripple-out {
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+ 
+/* Base (number) keys */
+.key--number {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-key);
+}
+ 
+.key--number:hover {
+  background: var(--color-surface-strong);
+  border-color: var(--color-border-strong);
+  transform: translateY(-2px);
+}
+ 
+.key--zero {
+  grid-column: span 2;
+  justify-content: center;
+}
+ 
+/* Function keys: AC, backspace, % */
+.key--function {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: var(--shadow-key);
+}
+ 
+.key--function:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+  transform: translateY(-2px);
+}
+ 
+/* Operator keys: ÷ × − + */
+.key--operator {
+  background: rgba(124, 111, 240, 0.14);
+  border: 1px solid rgba(124, 111, 240, 0.35);
+  color: var(--color-accent-violet);
+  font-size: 22px;
+  box-shadow: var(--shadow-key);
+}
+ 
+.key--operator:hover {
+  background: rgba(124, 111, 240, 0.24);
+  border-color: var(--color-accent-violet);
+  transform: translateY(-2px);
+}
+ 
+.key--operator.is-active {
+  background: var(--color-accent-violet);
+  color: #0A0E17;
+  box-shadow: var(--glow-violet);
+}
+ 
+/* Equals key — the single warm accent in the whole UI */
+.key--equals {
+  grid-column: span 2;
+  background: linear-gradient(135deg, var(--color-accent-amber), var(--color-accent-amber-dim));
+  color: #1A1300;
+  font-size: 22px;
+  font-weight: 700;
+  border: 1px solid rgba(245, 181, 70, 0.6);
+  box-shadow: 0 10px 24px -10px rgba(245, 181, 70, 0.55);
+}
+ 
+.key--equals:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glow-amber), 0 10px 24px -10px rgba(245, 181, 70, 0.55);
+}
+ 
+/* Universal active (pressed) state for all keys */
+.key:active,
+.key.is-pressed {
+  transform: translateY(1px) scale(0.97);
+}
+ 
+/* --------------------------------------------------------------------------
+   9. MICRO-INTERACTIONS
+   -------------------------------------------------------------------------- */
+.key:focus-visible {
+  outline: 2px solid var(--color-accent-violet);
+  outline-offset: 2px;
+}
+ 
+.calculator__result:focus-visible {
+  outline: none;
+}
+ 
+/* --------------------------------------------------------------------------
+   9b. CALCULATION HISTORY PANEL (bonus feature)
+   A fixed off-canvas drawer sliding in from the right. Kept visually
+   consistent with the calculator (same glass treatment) so it feels like
+   part of the same product instead of a bolted-on widget.
+   -------------------------------------------------------------------------- */
+.history-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(320px, 86vw);
+  z-index: 10;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: linear-gradient(160deg, rgba(16, 20, 32, 0.92), rgba(10, 13, 22, 0.96));
+  border-left: 1px solid var(--color-border);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  box-shadow: -30px 0 60px -30px rgba(0, 0, 0, 0.7);
+  transform: translateX(100%);
+  transition: transform var(--duration-mid) var(--ease-out-quick);
+}
+ 
+.history-panel.is-open {
+  transform: translateX(0);
+}
+ 
+.history-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+ 
+.history-panel__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+ 
+.history-panel__list {
+  list-style: none;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* thin, unobtrusive scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+ 
+.history-panel__empty {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+  margin-top: 24px;
+}
+ 
+.history-entry {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out-quick);
+}
+ 
+.history-entry:hover {
+  background: var(--color-surface-strong);
+  border-color: var(--color-border-strong);
+  transform: translateX(-2px);
+}
+ 
+.history-entry__expression {
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+ 
+.history-entry__result {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  margin-top: 2px;
+}
+ 
+.history-panel__clear {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(240, 97, 111, 0.12);
+  border: 1px solid rgba(240, 97, 111, 0.3);
+  color: var(--color-danger);
+  font-weight: 600;
+  font-size: 13px;
+  transition: background var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out-quick);
+}
+ 
+.history-panel__clear:hover {
+  background: rgba(240, 97, 111, 0.2);
+  transform: translateY(-1px);
+}
+ 
+/* Dimmed backdrop, only intercepts clicks / becomes visible while the
+   history panel is open (mainly useful on narrow screens). */
+.history-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-mid) ease;
+  z-index: 9;
+}
+ 
+.history-backdrop.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+ 
+/* --------------------------------------------------------------------------
+   10. RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+ 
+/* Tablet */
+@media (min-width: 600px) {
+  .page {
+    max-width: 420px;
+    padding: 48px 24px;
+  }
+ 
+  .page__title {
+    font-size: 30px;
+  }
+ 
+  .calculator {
+    padding: 28px;
+  }
+ 
+  .key {
+    height: 70px;
+    font-size: 22px;
+  }
+}
+ 
+/* Small phones */
+@media (max-width: 340px) {
+  .calculator__keypad {
+    gap: 10px;
+  }
+ 
+  .key {
+    height: 56px;
+    font-size: 18px;
+  }
+ 
+  .calculator__result {
+    font-size: clamp(28px, 10vw, 36px);
+  }
+}
+ 
+/* --------------------------------------------------------------------------
+   10b. COMPACT DESKTOP SPACING (short-viewport fix)
+   Standard 13–15" laptops at 100% browser zoom typically expose only
+   ~650–800px of usable viewport height once the address bar, tab strip
+   and bookmarks bar are accounted for. The default desktop spacing above
+   needs slightly more than that, which produced a tiny vertical
+   scrollbar. This query only fires when BOTH conditions are true: we're
+   at the desktop breakpoint AND vertical space is limited — so tall
+   desktop monitors keep the original, more spacious layout untouched,
+   and only the cramped laptop case gets tightened up. No colors,
+   typography, radii or animations change here — only vertical spacing
+   and key height.
+   -------------------------------------------------------------------------- */
+@media (min-width: 600px) and (max-height: 840px) {
+  :root {
+    --gap-keypad: 10px; /* was 14px */
+  }
+ 
+  .page {
+    padding: 24px 24px; /* was 48px 24px — vertical padding halved */
+    gap: 16px;          /* was 22px */
+  }
+ 
+  .calculator {
+    padding: 18px; /* was 28px */
+    gap: 14px;     /* was 18px */
+  }
+ 
+  .calculator__display {
+    padding: 16px 18px 10px; /* was 22px 18px 16px */
+    min-height: 92px;        /* was 108px */
+  }
+ 
+  .key {
+    height: 58px; /* was 70px — font-size is left untouched */
+  }
+}
+ 
+/* Landscape phones: keep the calculator from growing too tall */
+@media (max-height: 560px) and (orientation: landscape) {
+  body {
+    align-items: flex-start;
+  }
+  .page {
+    padding-top: 16px;
+    gap: 12px;
+  }
+  .page__header,
+  .page__footer {
+    display: none;
+  }
+  .key {
+    height: 48px;
+  }
+  .calculator__display {
+    min-height: 76px;
+    padding: 14px 16px 10px;
+  }
+  .history-panel {
+    width: min(280px, 70vw);
+    padding: 16px;
+  }
+}
+ 
+/* --------------------------------------------------------------------------
+   11. ACCESSIBILITY
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .ambient-glow {
+    animation: none;
+  }
+}
