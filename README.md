@@ -90,20 +90,19 @@ Things I'd like to add if I keep working on this after the internship:
 
 ## 📸 Screenshots
 
-_Add your own screenshots here once the app is running on your machine — screenshots go in `assets/screenshots/`._
+### Main Interface
+![Main Interface](assets/screenshots/Main-Interface.png)
 
-```
-![Desktop view](assets/screenshots/desktop-view.png)
-![Mobile view](assets/screenshots/mobile-view.png)
-```
+### Calculation History
+![Calculation History](assets/screenshots/Calc-History.png)
 
 ## 👤 Author
 
 **Aparna Singh**
 Frontend Development Intern @ CodeAlpha
 
-- GitHub: https://github.com/aparnasingh19
-- LinkedIn: https://linkedin.com/in/aparna-singh-1b97863a7/
+- GitHub: [aparnasingh19](https://github.com/aparnasingh19)
+- LinkedIn: [Aparna Singh](https://linkedin.com/in/aparna-singh-1b97863a7/)
 
 ---
 
